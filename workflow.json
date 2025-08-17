@@ -1,0 +1,198 @@
+{
+  "name": "test meow",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_CALENDAR_EMAIL",
+          "mode": "list",
+          "cachedResultName": "YOUR_GOOGLE_CALENDAR_EMAIL"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -432,
+        16
+      ],
+      "id": "06d45f75-1869-4fc4-8dec-5a8f8fd70961",
+      "name": "Get many events",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -720,
+        16
+      ],
+      "id": "d7b6d215-15c0-4f85-815b-fa64e379c92b",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=appointment Description: {{ $json.description }}\nStart time:{{ $json.start.dateTime }}\nEnd time:{{ $json.end.dateTime }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are an assistant. Always generate a structured JSON object with the following fields in this exact order:\n- name: Full name of the recipient\n- phone_number: Phone number as a string\n- reason: Reason for the appointment\n- start_time: Start time in ISO 8601 date-time format\n- end_time: End time in ISO 8601 date-time format\n- email: Email address of the recipient\n\nRules:\n1. Return the output only in valid JSON format, with no extra text, explanations, keys, comments, code block markers, or arrays.\n2. Do not include any additional fields, nested objects, or variations.\n3. If any data is missing, leave the value as an empty string (\"\").\n4. Return only the JSON object itself and nothing else.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        -208,
+        16
+      ],
+      "id": "7ce8040e-5d25-42f7-a764-4b8462b7ad52",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"output\": {\n    \"name\": \"John Doe\",\n    \"email\": \"user@example.com\",\n    \"phone_number\": \"+10000000000\",\n    \"reason\": \"for testing this\",\n    \"start_time\": \"2025-08-13T09:30:00+05:30\",\n    \"end_time\": \"2025-08-13T10:30:00+05:30\"\n  }\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        272
+      ],
+      "id": "24ac0f36-4bc9-458c-af93-66d464f62399",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "model": "llama3.1:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        288
+      ],
+      "id": "8aee560f-1638-40a9-8a04-190a7c90c967",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "OLLAMA_CREDENTIAL_ID",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.retellai.com/v2/create-phone-call",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from_number\": \"+1234567890\",\n  \"to_number\": \"+10000000000\",\n  \"retell_llm_dynamic_variables\": {\n    \"name\": \"John Doe\",\n    \"phone_number\": \"+10000000000\",\n    \"reason\": \"for grow in AI agents\",\n    \"start_time\": \"2025-08-13T15:45:00+05:30\",\n    \"end_time\": \"2025-08-13T16:45:00+05:30\"\n  },\n  \"override_agent_id\": \"RETELL_AGENT_ID\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        304,
+        0
+      ],
+      "id": "8f10afda-e31d-4041-b772-5c55ef0c4db3",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpCustomAuth": {
+          "id": "RETAILAI_CREDENTIAL_ID",
+          "name": "RETAILAI"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bdc79110-f4dc-4d00-a509-a4e2a90c4e6c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "INSTANCE_ID_PLACEHOLDER"
+  },
+  "id": "GmA9b6rMwBoOGXj0",
+  "tags": []
+}
